@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Aesthetic Notepad · Arif's Workspace</title>
+    <!-- Tailwind via CDN + basic interceptor for glass -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Material Icons & Lucide (lightweight) -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Font for premium typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ----- modern glassmorphism + dark/soft slate aesthetic ----- */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 10% 30%, #0b1a2a, #0a0f1c);
+            color: #e2e8f0;
+            margin: 0;
+            padding: 24px 20px;
+            min-height: 100vh;
+            transition: all 0.15s ease;
+        }
+        .glass-panel {
+            background: rgba(18, 28, 40, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(71, 95, 115, 0.25);
+            border-radius: 36px;
+            box-shadow: 0 20px 40px -12px rgba(0,0,0,0.5), 0 2px 6px 0 rgba(0,180,255,0.1);
+        }
+        .glass-card {
+            background: rgba(20, 30, 44, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 130, 160, 0.2);
+            border-radius: 28px;
+            transition: all 0.2s cubic-bezier(0.2,0,0,1);
+        }
+        .glass-card:hover {
+            background: rgba(28, 40, 56, 0.8);
+            border-color: rgba(100, 180, 255, 0.3);
+            box-shadow: 0 12px 30px -8px rgba(0,180,255,0.2);
+        }
+        .input-glass {
+            background: rgba(12, 22, 34, 0.6);
+            border: 1px solid rgba(71, 95, 115, 0.4);
+            border-radius: 22px;
+            padding: 12px 20px;
+            color: #f1f5f9;
+            outline: none;
+            transition: 0.2s;
+            font-weight: 400;
+        }
+        .input-glass:focus {
+            border-color: #60a5fa;
+            background: rgba(20, 35, 50, 0.8);
+            box-shadow: 0 0 0 3px rgba(96,165,250,0.1);
+        }
+        .btn-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 14px;
+            border-radius: 26px;
+            background: rgba(15, 25, 35, 0.7);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(71, 95, 115, 0.4);
+            color: #cbd5e1;
+            transition: 0.15s;
+        }
+        .btn-icon:hover {
+            background: #1e3a5f;
+            color: white;
+            border-color: #60a5fa;
+        }
+        .pin-active {
+            background: #fbbf24;
+            color: #0f172a;
+            border-color: #f59e0b;
+        }
+        /* custom scroll */
+        ::-webkit-scrollbar {
+            width: 6px; height: 6px;
+        }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #3b5b7c; border-radius: 10px; }
+        
+        .timestamp-text { font-size: 0.7rem; letter-spacing: 0.02em; color: #94a3b8; }
+        .word-counter-badge {
+            background: rgba(2, 84, 115, 0.4);
+            border-radius: 50px;
+            padding: 4px 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .lucide { pointer-events: none; } /* icons inside buttons */
+    </style>
+</head>
+<body class="antialiased">
+    <div class="max-w-7xl mx-auto space-y-8">
+        <!-- ========== HEADER: USER PERSONALIZATION + GREETING ========= -->
+        <div class="glass-panel px-7 py-6 flex flex-wrap items-center justify-between gap-5">
+            <!-- left: user workspace with edit -->
+            <div class="flex items-center gap-4">
+                <span class="material-icons text-4xl" style="color: #7ab7ef;">auto_stories</span>
+                <div class="flex items-center gap-3">
+                    <h1 id="workspaceDisplay" class="text-3xl font-semibold tracking-tight bg-gradient-to-r from-blue-100 to-sky-200 bg-clip-text text-transparent">Arif's Workspace</h1>
+                    <button id="editNameBtn" class="btn-icon p-3 rounded-full" title="Edit workspace name">
+                        <span class="material-icons text-[22px]">edit</span>
+                    </button>
+                </div>
+            </div>
+            <!-- right: small brand + pin icon aesthetic -->
+            <div class="flex items-center gap-3">
+                <span class="text-slate-400 text-sm hidden sm:block"><span class="material-icons text-sm">check_circle</span> auto-save</span>
+                <div class="bg-white/5 px-5 py-2 rounded-full border border-white/10 text-sm flex items-center gap-2">
+                    <span class="material-icons text-blue-300">bolt</span>
+                    <span class="text-slate-300">pro notes</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== ADD NOTE CARD (Create new) ========= -->
+        <div class="glass-card p-6 md:p-7 space-y-5 transition-all">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-medium flex items-center gap-2"><span class="material-icons text-blue-400">note_add</span> Create new note</h2>
+                <span id="globalSaveHint" class="text-xs text-slate-400 bg-slate-800/30 px-3 py-1.5 rounded-full">⏺️ saved locally</span>
+            </div>
+            <!-- title & description -->
+            <div class="grid md:grid-cols-3 gap-5 items-end">
+                <div class="md:col-span-1 space-y-2">
+                    <label class="text-xs font-medium uppercase tracking-wider text-slate-400">Title</label>
+                    <input type="text" id="noteTitleInput" placeholder="Meeting notes, idea..." class="input-glass w-full" autocomplete="off">
+                </div>
+                <div class="md:col-span-2 space-y-2">
+                    <label class="text-xs font-medium uppercase tracking-wider text-slate-400">Description</label>
+                    <textarea id="noteDescInput" placeholder="Write your thoughts... (auto-save enabled)" rows="1" class="input-glass w-full resize-none"></textarea>
+                </div>
+            </div>
+            <!-- add button + word/char preview -->
+            <div class="flex justify-between items-center pt-2">
+                <div class="flex gap-3">
+                    <button id="addNoteBtn" class="btn-icon bg-blue-600/30 border-blue-400/60 text-white px-7 py-3 gap-2 hover:bg-blue-600/50">
+                        <span class="material-icons">add</span> Add note
+                    </button>
+                    <button id="cancelDraftBtn" class="btn-icon px-5 py-3 hidden md:flex">Cancel</button>
+                </div>
+                <!-- char counter for input (just fancy) -->
+                <div id="draftWordCount" class="word-counter-badge text-slate-300">
+                    <span class="material-icons text-sm align-middle">description</span> 0 words
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== SEARCH & FILTER TOOLBAR ========= -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="relative flex-1 min-w-[240px] glass-card p-1 flex items-center">
+                <span class="material-icons absolute left-5 text-slate-400">search</span>
+                <input type="text" id="searchInput" placeholder="Search by title or content..." class="w-full bg-transparent pl-14 pr-6 py-4 text-base focus:outline-none text-slate-200">
+            </div>
+            <div class="flex gap-2 items-center">
+                <span class="material-icons text-slate-500">push_pin</span>
+                <span class="text-sm text-slate-400">pinned notes on top</span>
+            </div>
+        </div>
+
+        <!-- ========== NOTES GRID ========= -->
+        <div id="notesGridContainer" class="mt-6">
+            <div id="notesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 auto-rows-fr">
+                <!-- dynamic cards injected via JS -->
+            </div>
+            <!-- empty state -->
+            <div id="emptyNotesMsg" class="glass-card p-16 text-center hidden flex-col items-center gap-3 mt-4">
+                <span class="material-icons text-6xl text-slate-600">inbox</span>
+                <h3 class="text-xl font-light text-slate-400">No notes yet</h3>
+                <p class="text-slate-500">Create your first aesthetic note ✨</p>
+            </div>
+        </div>
+
+        <!-- subtle footer -->
+        <div class="text-center text-slate-600 text-xs pt-6 border-t border-white/5">
+            <span>⏺️ everything auto-saved · local storage · Notion-like minimalism</span>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            "use strict";
+
+            // ---------- GLOBAL STATE ----------
+            let notes = [];
+            let workspaceName = "Arif's Workspace";
+
+            // ---------- DOM elements ----------
+            const workspaceDisplay = document.getElementById('workspaceDisplay');
+            const editNameBtn = document.getElementById('editNameBtn');
+            const noteTitleInput = document.getElementById('noteTitleInput');
+            const noteDescInput = document.getElementById('noteDescInput');
+            const addNoteBtn = document.getElementById('addNoteBtn');
+            const searchInput = document.getElementById('searchInput');
+            const notesGrid = document.getElementById('notesGrid');
+            const emptyMsg = document.getElementById('emptyNotesMsg');
+            const draftWordCount = document.getElementById('draftWordCount');
+            const cancelDraftBtn = document.getElementById('cancelDraftBtn');
+
+            // ---------- LOAD & SAVE (localStorage) ----------
+            function loadFromStorage() {
+                const stored = localStorage.getItem('aesthetic_notepad_v1');
+                if (stored) {
+                    try {
+                        const data = JSON.parse(stored);
+                        notes = data.notes || [];
+                        workspaceName = data.workspaceName || "Arif's Workspace";
+                    } catch(e) { console.warn('storage parse error'); }
+                }
+                // set initial
+                workspaceDisplay.textContent = workspaceName;
+            }
+
+            function autoSave() {
+                const data = { notes, workspaceName };
+                localStorage.setItem('aesthetic_notepad_v1', JSON.stringify(data));
+                // subtle hint (no toast, just save)
+            }
+
+            // ---------- HELPER: word & char count ----------
+            function countWords(str) {
+                return str.trim() === '' ? 0 : str.trim().split(/\s+/).length;
+            }
+
+            // update draft word counter 
+            function updateDraftCounter() {
+                const text = noteDescInput.value;
+                const words = countWords(text);
+                const chars = text.length;
+                draftWordCount.innerHTML = `<span class="material-icons text-sm align-middle">description</span> ${words} words · ${chars} chars`;
+            }
+            noteDescInput.addEventListener('input', updateDraftCounter);
+            noteTitleInput.addEventListener('input', function() {
+                // also used to trigger something? just update auto-save not for draft
+            });
+
+            // ---------- RENDER GRID (with pin, search filter, wordcount, timestamp) ----------
+            function renderNotes() {
+                // filter by search term
+                const searchTerm = searchInput.value.toLowerCase();
+                let filtered = notes.filter(n => 
+                    n.title.toLowerCase().includes(searchTerm) || 
+                    n.desc.toLowerCase().includes(searchTerm)
+                );
+
+                // sort: pinned first, then by lastEdited timestamp (newest)
+                const sorted = [...filtered].sort((a,b) => {
+                    if (a.pinned && !b.pinned) return -1;
+                    if (!a.pinned && b.pinned) return 1;
+                    return new Date(b.lastEdited) - new Date(a.lastEdited);
+                });
+
+                if (sorted.length === 0) {
+                    notesGrid.innerHTML = '';
+                    emptyMsg.classList.remove('hidden');
+                    emptyMsg.classList.add('flex');
+                    return;
+                } else {
+                    emptyMsg.classList.add('hidden');
+                    emptyMsg.classList.remove('flex');
+                }
+
+                let html = '';
+                sorted.forEach(note => {
+                    const date = new Date(note.lastEdited || Date.now());
+                    const formattedTime = date.toLocaleString('en-IN', { 
+                        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' 
+                    }).replace(',', ' ·');
+
+                    const wordCount = countWords(note.desc);
+                    const charCount = note.desc.length;
+
+                    html += `<div class="glass-card p-6 flex flex-col h-full transition-all duration-300 group relative overflow-hidden" data-id="${note.id}">
+                        <!-- subtle gradient border effect on hover -->
+                        <div class="absolute inset-0 bg-gradient-to-br from-slate-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-[28px]"></div>
+                        
+                        <!-- header: title + pin & actions -->
+                        <div class="flex justify-between items-start">
+                            <h3 class="text-xl font-semibold tracking-tight text-white/90 break-words pr-2 max-w-[75%]">${escapeHTML(note.title) || 'Untitled'}</h3>
+                            <div class="flex gap-1 items-center shrink-0">
+                                <!-- PIN BUTTON (dynamic) -->
+                                <button onclick="togglePin('${note.id}')" class="btn-icon w-10 h-10 rounded-full p-0 ${note.pinned ? 'pin-active' : ''}" title="${note.pinned ? 'unpin' : 'pin'}">
+                                    <span class="material-icons">${note.pinned ? 'push_pin' : 'push_pin'}</span>
+                                </button>
+                                <!-- COPY BUTTON -->
+                                <button onclick="copyNote('${note.id}')" class="btn-icon w-10 h-10 rounded-full p-0" title="Copy to clipboard">
+                                    <span class="material-icons">content_copy</span>
+                                </button>
+                                <!-- DOWNLOAD TXT BUTTON -->
+                                <button onclick="downloadNote('${note.id}')" class="btn-icon w-10 h-10 rounded-full p-0" title="Download .txt">
+                                    <span class="material-icons">download</span>
+                                </button>
+                                <!-- EDIT (we use inline edit) -->
+                                <button onclick="editNote('${note.id}')" class="btn-icon w-10 h-10 rounded-full p-0" title="Edit note">
+                                    <span class="material-icons">edit</span>
+                                </button>
+                                <!-- DELETE -->
+                                <button onclick="deleteNote('${note.id}')" class="btn-icon w-10 h-10 rounded-full p-0 hover:bg-red-500/30" title="Delete">
+                                    <span class="material-icons">delete_outline</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- description / content -->
+                        <div class="mt-4 text-slate-300 text-sm leading-relaxed flex-1 break-words whitespace-pre-wrap max-h-48 overflow-y-auto">
+                            ${escapeHTML(note.desc) || '<span class="italic text-slate-500">no content</span>'}
+                        </div>
+
+                        <!-- footer: timestamp + word/char counter -->
+                        <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-4">
+                            <div class="timestamp-text flex items-center gap-1">
+                                <span class="material-icons text-xs">schedule</span> ${formattedTime}
+                            </div>
+                            <div class="word-counter-badge flex items-center gap-1 text-xs">
+                                <span class="material-icons text-xs">abc</span> ${wordCount} words · ${charCount} chars
+                            </div>
+                        </div>
+                    </div>`;
+                });
+                notesGrid.innerHTML = html;
+                // re-init lucide icons if used, but we use material icons – fine.
+            }
+
+            // XSS prevention
+            function escapeHTML(str) {
+                return String(str).replace(/[&<>"]/g, function(c) {
+                    if(c === '&') return '&amp;';
+                    if(c === '<') return '&lt;';
+                    if(c === '>') return '&gt;';
+                    if(c === '"') return '&quot;';
+                    return c;
+                });
+            }
+
+            // ---------- NOTE OPERATIONS ----------
+            function generateId() { return Date.now() + '-' + Math.random().toString(36).substring(2, 9); }
+
+            function addNote() {
+                const title = noteTitleInput.value.trim() || "Untitled";
+                const desc = noteDescInput.value.trim();
+                if (!desc && !title) {
+                    alert('Cannot add empty note.');
+                    return;
+                }
+                const newNote = {
+                    id: generateId(),
+                    title: title,
+                    desc: desc,
+                    pinned: false,
+                    lastEdited: new Date().toISOString()
+                };
+                notes.push(newNote);
+                autoSave();
+                renderNotes();
+                // clear inputs
+                noteTitleInput.value = '';
+                noteDescInput.value = '';
+                updateDraftCounter();
+            }
+
+            // global functions for onclick
+            window.togglePin = function(id) {
+                const note = notes.find(n => n.id === id);
+                if (note) {
+                    note.pinned = !note.pinned;
+                    note.lastEdited = new Date().toISOString(); // update timestamp
+                    autoSave();
+                    renderNotes();
+                }
+            };
+
+            window.copyNote = function(id) {
+                const note = notes.find(n => n.id === id);
+                if (note) {
+                    const text = `Title: ${note.title}\nDescription: ${note.desc}`;
+                    navigator.clipboard.writeText(text).then(() => {
+                        alert('📋 Note copied to clipboard!');
+                    }).catch(() => alert('copy failed'));
+                }
+            };
+
+            window.downloadNote = function(id) {
+                const note = notes.find(n => n.id === id);
+                if (note) {
+                    const content = `Title: ${note.title}\nDate: ${new Date(note.lastEdited).toLocaleString()}\n\n${note.desc}\n\n-- from Aesthetic Notepad`;
+                    const blob = new Blob([content], { type: 'text/plain' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${note.title.replace(/\s+/g,'_')}.txt`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }
+            };
+
+            window.deleteNote = function(id) {
+                notes = notes.filter(n => n.id !== id);
+                autoSave();
+                renderNotes();
+            };
+
+            window.editNote = function(id) {
+                const note = notes.find(n => n.id === id);
+                if (note) {
+                    // populate draft fields for editing simplicity (delete old + add as new? we do inline modify)
+                    const newTitle = prompt('Edit title:', note.title);
+                    if (newTitle !== null) note.title = newTitle.trim() || 'Untitled';
+                    const newDesc = prompt('Edit description:', note.desc);
+                    if (newDesc !== null) note.desc = newDesc;
+                    note.lastEdited = new Date().toISOString();
+                    autoSave();
+                    renderNotes();
+                }
+            };
+
+            // ---------- WORKSPACE NAME EDIT ----------
+            editNameBtn.addEventListener('click', function() {
+                const newName = prompt('Enter workspace name:', workspaceName);
+                if (newName && newName.trim()) {
+                    workspaceName = newName.trim();
+                    workspaceDisplay.textContent = workspaceName;
+                    autoSave();
+                }
+            });
+
+            // ---------- SEARCH realtime ----------
+            searchInput.addEventListener('input', function() {
+                renderNotes();
+            });
+
+            // ---------- ADD NOTE ----------
+            addNoteBtn.addEventListener('click', addNote);
+            cancelDraftBtn.addEventListener('click', function() {
+                noteTitleInput.value = '';
+                noteDescInput.value = '';
+                updateDraftCounter();
+            });
+
+            // ---------- AUTO-SAVE for drafts? not exactly, but we use autoSave after any operation.
+            // additionally: auto-save mechanism: any change (pin, add, delete, edit) triggers save.
+
+            // ---------- INITIAL LOAD + RENDER ----------
+            loadFromStorage();
+            // if no notes, maybe start with a sample? we create example note for elegance
+            if (notes.length === 0) {
+                notes.push({
+                    id: generateId(),
+                    title: "Welcome to Aesthetic Notepad",
+                    desc: "This is a glass-morphism notepad. Pin important notes, copy, download, and search. All data stays in your browser. Enjoy ✨",
+                    pinned: true,
+                    lastEdited: new Date().toISOString()
+                });
+                notes.push({
+                    id: generateId(),
+                    title: "Auto-save example",
+                    desc: "Edit this note or create new — changes are instantly saved to localStorage.",
+                    pinned: false,
+                    lastEdited: new Date().toISOString()
+                });
+                autoSave();
+            }
+            renderNotes();
+            updateDraftCounter();
+
+            // make sure auto-save on any modification
+            window.addEventListener('beforeunload', function() {
+                autoSave(); // just in case
+            });
+
+            // additional: if any note gets edited via prompt, already saved.
+        })();
+    </script>
+    <!-- small hack to re-run lucide if used, not necessary -->
+    <script>
+        // ensure icons refresh (but we use material icons so fine)
+    </script>
+</body>
+</html>
